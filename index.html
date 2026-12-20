@@ -29,8 +29,14 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:340px}
 .col{width:42px;height:42px;border-radius:12px;border:3px solid transparent;cursor:pointer}
 .col.sel{border-color:#fff;transform:scale(1.12)}
-.face{font-size:30px;width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.1);border:3px solid transparent;cursor:pointer}
+.face{font-size:28px;width:52px;height:60px;padding:2px 0;border-radius:12px;background:rgba(255,255,255,.1);border:3px solid transparent;cursor:pointer}
 .face.sel{border-color:#ffd54a;background:rgba(255,213,74,.2)}
+.face .fp{display:block;font-size:10px;font-weight:900;color:#ffd54a;line-height:1.3}
+.face .fp.free{color:#4ade80}.face .fp.own{color:#7dd3fc}
+.face.locked{opacity:.85}.face.cant .fp{color:#fca5a5}
+#faceMsg{min-height:20px;font-weight:900;color:#ffd54a;margin-top:6px;text-align:center}
+@keyframes wvPulseBtn{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+#freeCoinsBtn.pulse{animation:wvPulseBtn .55s ease 3}
 #play{margin-top:22px;background:#22c55e;color:#062b14;border:none;font-size:26px;font-weight:900;padding:16px 58px;border-radius:999px;cursor:pointer;box-shadow:0 8px 24px rgba(34,197,94,.4)}
 
 
@@ -150,7 +156,7 @@ window.GD_OPTIONS = {
   <div id="shop"></div><div id="shopMsg"></div>
   <div class="lbl">🎁 Power shop — buy now, use in battle</div>
   <div id="powerShop"></div>
-  <div class="lbl">Your face</div><div class="row" id="faces"></div>
+  <div class="lbl">Your face — 3 free, the rest are cheap 🪙</div><div class="row" id="faces"></div><div id="faceMsg"></div>
   <button id="play">▶ PLAY</button>
   <p style="font-size:13px;margin-top:14px">📱 Joystick + fire button &nbsp;•&nbsp; ⌨️ Arrows/WASD + space<br>🛡️ shield &nbsp;💣 explosive &nbsp;💢 heavy &nbsp;🔱 triple &nbsp;❤️ health &nbsp;⚡ turbo</p>
 </div>
@@ -160,7 +166,7 @@ window.GD_OPTIONS = {
 <script>
 "use strict";
 /* Game balance (portal edition, fixed values). */
-const BAKED_TANK={"hp":100,"dmgMin":11,"dmgMax":18,"speed":178,"botSpeed":155,"respawn":2.5,"total":12,"arena":1600,"fireMs":340,"coinsKill":15,"coinsMinute":20,"coinsLeader":30,"priceOlive":100,"priceCamo":250,"priceDesert":150,"priceUrban":180,"priceNight":300,"priceBrazil":400,"priceArgentina":350,"priceUsa":500,"priceJapan":350,"priceGermany":450,"priceFrance":450,"priceItaly":400,"pricePortugal":350,"itemEvery":2.2,"itemMax":9,"itemDur":16,"shieldOn":true,"shieldDur":8,"bombOn":true,"bombDur":10,"bombDmg":45,"bombRadius":150,"heavyOn":true,"heavyDur":10,"heavyMult":2,"tripleOn":true,"tripleDur":10,"healthOn":true,"healthHeal":40,"turboOn":true,"turboDur":6,"turboMult":1.5,"missileOn":true,"missileDur":8,"coinsOn":true,"coinsValue":25,"repairOn":true,"ghostOn":true,"ghostDur":5,"rapidOn":true,"rapidDur":8,"rapidMult":2.5,"pricePowerShield":60,"pricePowerHealth":50,"pricePowerRepair":90,"pricePowerTriple":80,"pricePowerHeavy":70,"pricePowerBomb":80,"pricePowerMissile":120,"pricePowerGhost":90,"pricePowerRapid":70,"pricePowerTurbo":50,"rankOpacity":0.62,"rankShowSec":6,"rankHideSec":7};/*WV_TANK_CFG*/
+const BAKED_TANK={"hp":100,"dmgMin":11,"dmgMax":18,"speed":178,"botSpeed":155,"respawn":2.5,"total":12,"arena":1600,"fireMs":340,"coinsKill":15,"coinsMinute":20,"coinsLeader":30,"priceOlive":100,"priceCamo":250,"priceDesert":150,"priceUrban":180,"priceNight":300,"priceBrazil":400,"priceArgentina":350,"priceUsa":500,"priceJapan":350,"priceGermany":450,"priceFrance":450,"priceItaly":400,"pricePortugal":350,"itemEvery":2.2,"itemMax":9,"itemDur":16,"shieldOn":true,"shieldDur":8,"bombOn":true,"bombDur":10,"bombDmg":45,"bombRadius":150,"heavyOn":true,"heavyDur":10,"heavyMult":2,"tripleOn":true,"tripleDur":10,"healthOn":true,"healthHeal":40,"turboOn":true,"turboDur":6,"turboMult":1.5,"missileOn":true,"missileDur":8,"coinsOn":true,"coinsValue":25,"repairOn":true,"ghostOn":true,"ghostDur":5,"rapidOn":true,"rapidDur":8,"rapidMult":2.5,"pricePowerShield":60,"pricePowerHealth":50,"pricePowerRepair":90,"pricePowerTriple":80,"pricePowerHeavy":70,"pricePowerBomb":80,"pricePowerMissile":120,"pricePowerGhost":90,"pricePowerRapid":70,"pricePowerTurbo":50,"priceFace":10,"rankOpacity":0.62,"rankShowSec":6,"rankHideSec":7};/*WV_TANK_CFG*/
 const CFG=Object.assign({"hp":100,"dmgMin":11,"dmgMax":18,"speed":178,"botSpeed":155,"respawn":2.5,"total":12,"arena":1600,"fireMs":340,"coinsKill":15,"coinsMinute":20,"coinsLeader":30,"priceOlive":100,"priceCamo":250,"priceDesert":150,"priceUrban":180,"priceNight":300,"priceBrazil":400,"priceArgentina":350,"priceUsa":500,"priceJapan":350,"priceGermany":450,"priceFrance":450,"priceItaly":400,"pricePortugal":350,"itemEvery":4,"itemMax":5,"itemDur":12,"shieldOn":true,"shieldDur":8,"bombOn":true,"bombDur":10,"bombDmg":45,"bombRadius":150,"heavyOn":true,"heavyDur":10,"heavyMult":2,"tripleOn":true,"tripleDur":10,"healthOn":true,"healthHeal":40,"turboOn":true,"turboDur":6,"turboMult":1.5},BAKED_TANK||{});
 CFG.total=Math.max(2,Math.min(24,CFG.total|0||12));
 CFG.arena=Math.max(900,Math.min(2600,CFG.arena|0||1600));
@@ -253,8 +259,49 @@ try{selColor=localStorage.getItem('wv_tank_color')||selColor;selFace=localStorag
  $("name").value=localStorage.getItem('wv_tank_name')||""}catch(e){}
 COLORS.forEach(c=>{const d=document.createElement("div");d.className="col"+(c===selColor?" sel":"");d.style.background=c;
  d.onclick=()=>{selColor=c;selSkin=null;saveSkinSel();renderShop();document.querySelectorAll(".col").forEach(e=>e.classList.remove("sel"));d.classList.add("sel")};$("colors").appendChild(d)});
-FACES.forEach(f=>{const b=document.createElement("button");b.className="face"+(f===selFace?" sel":"");b.textContent=f;
- b.onclick=()=>{selFace=f;document.querySelectorAll(".face").forEach(e=>e.classList.remove("sel"));b.classList.add("sel")};$("faces").appendChild(b)});
+/* cheap faces: 3 free, the rest cost coins (watch an ad or battle) */
+const FACE_FREE=["😎","🤪","😤"];
+const FACE_MULT={"🤑":1,"🐷":1,"💀":1.5,"🦊":1.5,"🤖":2,"👾":2.5,"🥷":3};
+function facePrice(f){if(FACE_FREE.includes(f))return 0;
+ const base=Math.max(0,Number(CFG.priceFace==null?10:CFG.priceFace)||0);
+ return Math.round(base*(FACE_MULT[f]||1))}
+let ownedFaces=null;
+try{ownedFaces=JSON.parse(localStorage.getItem('wv_tank_faces')||'null')}catch(e){}
+if(!Array.isArray(ownedFaces)){ownedFaces=FACE_FREE.slice();
+ if(FACES.includes(selFace)&&!ownedFaces.includes(selFace))ownedFaces.push(selFace);
+ try{localStorage.setItem('wv_tank_faces',JSON.stringify(ownedFaces))}catch(e){}}
+ownedFaces=ownedFaces.filter(f=>FACES.includes(f));
+FACE_FREE.forEach(f=>{if(!ownedFaces.includes(f))ownedFaces.push(f)});
+if(!ownedFaces.includes(selFace))selFace="😎";
+function faceMsg(t){const el=$("faceMsg");if(el)el.textContent=t||''}
+function renderFaces(){
+ const box=$("faces");if(!box)return;box.innerHTML='';
+ const saldo=(typeof coins!=='undefined')?coins:0;
+ FACES.slice().sort((a,b)=>facePrice(a)-facePrice(b)).forEach(f=>{
+  const preco=facePrice(f),own=ownedFaces.includes(f);
+  const b=document.createElement("button");
+  b.className="face"+(f===selFace?" sel":"")+(own?"":" locked")+(!own&&saldo<preco?" cant":"");
+  b.dataset.face=f;b.dataset.price=preco;
+  b.innerHTML=f+'<small class="fp'+(preco===0?" free":(own?" own":""))+'">'+
+   (preco===0?"FREE":(own?"✓ yours":"🪙 "+preco))+'</small>';
+  b.onclick=()=>{
+   if(!ownedFaces.includes(f)){
+    if(coins<preco){faceMsg('🪙 Need '+(preco-coins)+' more coins for this face — watch an ad (+100) or battle!');
+     const vb=$("freeCoinsBtn");
+     if(vb){vb.scrollIntoView({block:'center',behavior:'smooth'});
+      vb.classList.remove('pulse');void vb.offsetWidth;vb.classList.add('pulse')}
+     return}
+    coins-=preco;ownedFaces.push(f);
+    try{localStorage.setItem('wv_tank_faces',JSON.stringify(ownedFaces))}catch(e){}
+    saveWallet();faceMsg('🎉 Face '+f+' unlocked!');
+   }
+   selFace=f;
+   try{localStorage.setItem('wv_tank_face',selFace)}catch(e){}
+   renderFaces();
+  };
+  box.appendChild(b);
+ });
+}
 
 
 /* ===== coins + tank shop (saved on device) ===== */
@@ -280,7 +327,7 @@ function buyTank(id){
  if(ownedTanks.includes(id)){equipTank(id);shopMsg('✅ '+s.name+' equipped!');return true}
  const price=skinPrice(s);
  if(coins<price){shopMsg('🪙 You need '+(price-coins)+' more coins for '+s.name+' — battle and eliminate rivals to earn!');return false}
- coins-=price;ownedTanks.push(id);saveWallet();equipTank(id);
+ coins-=preco;ownedTanks.push(id);saveWallet();equipTank(id);
  shopMsg('🎉 You bought the '+s.name+' tank! It is already equipped.');
  return true;
 }
@@ -308,7 +355,7 @@ function renderShop(){
  }
  saveWallet();
 }
-renderShop();
+renderShop();renderFaces();
 
 /* ===== state ===== */
 let tanks=[],bullets=[],parts=[],playing=false,feed=[];
@@ -754,7 +801,7 @@ function updateRewardedBtns(){
   db.textContent=rewardPending?'🎬 LOADING AD…':'🎬 WATCH AD: DOUBLE COINS (+'+lastEarnedCoins+')'}
 }
 function grantReward(){
- if(pendingReward==='free'){coins+=FREE_COINS_REWARD;saveWallet();renderShop();
+ if(pendingReward==='free'){coins+=FREE_COINS_REWARD;saveWallet();renderShop();renderFaces();
   showToast('🪙 +'+FREE_COINS_REWARD+' free coins!')}
  else if(pendingReward==='double'&&!rewardDoubled&&lastEarnedCoins>0){
   rewardDoubled=true;coins+=lastEarnedCoins;saveWallet();
@@ -853,8 +900,8 @@ window.__game={get tanks(){return tanks},get bullets(){return bullets},startGame
  get playing(){return playing},CFG,syncBots,doRespawn,goMenu,
  get items(){return items},spawnItem,applyItem,SKINS,ITEM_TYPES,
  get coins(){return coins},addCoins,buyTank,equipTank,renderShop,buyPower,usePower,renderPowerShop,renderPowerBar,get powerStock(){return powerStock},
- get ownedTanks(){return ownedTanks},get selSkin(){return selSkin},
- _setCoins:n=>{coins=Math.max(0,n|0);saveWallet();renderShop()}};
+ get ownedTanks(){return ownedTanks},get selSkin(){return selSkin},get ownedFaces(){return ownedFaces.slice()},get selFace(){return selFace},facePrice,renderFaces,
+ _setCoins:n=>{coins=Math.max(0,n|0);saveWallet();renderShop();renderFaces()}};
 window.WV_PORTAL_ADS={showPortalAd,startRewarded,
  get ready(){return gdReady},get inFlight(){return adInFlight},
  get paused(){return adPaused},get deathPause(){return deathPause},
